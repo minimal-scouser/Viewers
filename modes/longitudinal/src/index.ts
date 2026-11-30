@@ -27,7 +27,7 @@ export const extensionDependencies = {
 
 export const longitudinalInstance = {
   ...basicLayout,
-  id: ohif.layout,
+  id: ohif.responsiveLayout,
   props: {
     ...basicLayout.props,
     // Literal panel lists; the mode route seeds them into the standard

@@ -26,9 +26,27 @@ interface ToolbarProps {
    * Used for ordering and layout purposes in the UI.
    */
   location?: number;
+
+  /**
+   * Optional filter on button ids; only buttons it returns true for are rendered.
+   * Lets a layout split one section across places (e.g. a mobile bottom bar and
+   * its "More" sheet).
+   */
+  include?: (buttonId: string) => boolean;
+
+  /**
+   * Called after any button in this toolbar runs its interaction.
+   */
+  onAfterInteraction?: (buttonId: string) => void;
 }
 
-export function Toolbar({ buttonSection = 'primary', viewportId, location }: ToolbarProps) {
+export function Toolbar({
+  buttonSection = 'primary',
+  viewportId,
+  location,
+  include,
+  onAfterInteraction,
+}: ToolbarProps) {
   const {
     toolbarButtons,
     onInteraction,
@@ -41,13 +59,17 @@ export function Toolbar({ buttonSection = 'primary', viewportId, location }: Too
     buttonSection,
   });
 
-  if (!toolbarButtons.length) {
+  const visibleButtons = include
+    ? toolbarButtons.filter(toolDef => toolDef && include(toolDef.id))
+    : toolbarButtons;
+
+  if (!visibleButtons.length) {
     return null;
   }
 
   return (
     <>
-      {toolbarButtons?.map(toolDef => {
+      {visibleButtons.map(toolDef => {
         if (!toolDef) {
           return null;
         }
@@ -76,6 +98,7 @@ export function Toolbar({ buttonSection = 'primary', viewportId, location }: Too
                 itemId: id,
                 viewportId,
               });
+              onAfterInteraction?.(id);
             }}
             {...enhancedProps}
           />

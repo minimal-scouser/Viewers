@@ -1,4 +1,6 @@
+import React from 'react';
 import ViewerLayout from './ViewerLayout';
+import ResponsiveViewerLayout from './ViewerLayout/ResponsiveViewerLayout';
 /*
 - Define layout for the viewer in mode configuration.
 - Pass in the viewport types that can populate the viewer.
@@ -16,6 +18,18 @@ export default function ({ servicesManager, extensionManager, commandsManager, h
     });
   }
 
+  // Rendered as an element (not called as a function) because it switches
+  // between two layouts with different hooks.
+  function ResponsiveViewerLayoutWithServices(props) {
+    return React.createElement(ResponsiveViewerLayout, {
+      servicesManager,
+      extensionManager,
+      commandsManager,
+      hotkeysManager,
+      ...props,
+    });
+  }
+
   return [
     // Layout Template Definition
     // TODO: this is weird naming
@@ -23,6 +37,12 @@ export default function ({ servicesManager, extensionManager, commandsManager, h
       name: 'viewerLayout',
       id: 'viewerLayout',
       component: ViewerLayoutWithServices,
+    },
+    // Desktop layout at >= 768px, mobile layout (bottom toolbar, panel drawers) below.
+    {
+      name: 'viewerLayoutResponsive',
+      id: 'viewerLayoutResponsive',
+      component: ResponsiveViewerLayoutWithServices,
     },
   ];
 }

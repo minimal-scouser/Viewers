@@ -22,6 +22,8 @@ export const NON_IMAGE_MODALITIES = ['SEG', 'RTSTRUCT', 'RTPLAN', 'PR', 'SR'];
 
 export const ohif = {
   layout: '@ohif/extension-default.layoutTemplateModule.viewerLayout',
+  // Desktop layout plus a phone layout below 768px; used by basic and longitudinal.
+  responsiveLayout: '@ohif/extension-default.layoutTemplateModule.viewerLayoutResponsive',
   sopClassHandler: '@ohif/extension-default.sopClassHandlerModule.stack',
   thumbnailList: '@ohif/extension-default.panelModule.seriesList',
   hangingProtocol: '@ohif/extension-default.hangingProtocolModule.default',
@@ -254,7 +256,7 @@ export function onModeExit({ servicesManager }: withAppTypes) {
 }
 
 export const basicLayout = {
-  id: ohif.layout,
+  id: ohif.responsiveLayout,
   props: {
     // Literal panel lists. The mode route seeds these into the standard
     // `leftPanels` / `rightPanels` customizations at the bottom of
