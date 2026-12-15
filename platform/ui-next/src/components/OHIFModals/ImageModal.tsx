@@ -16,7 +16,18 @@ interface ImageModalProps {
  * that sets up a flex row with a 70/30 split.
  */
 export function ImageModal({ children, className }: ImageModalProps) {
-  return <div className={cn(className)}>{children}</div>;
+  // Below the sm breakpoint the modal is a column that fills its container:
+  // the preview takes whatever height the options leave, so nothing scrolls.
+  // `data-image-modal` lets a host layout (e.g. the mobile viewer) size the
+  // dialog around it.
+  return (
+    <div
+      className={cn('flex h-full min-h-0 flex-col sm:block sm:h-auto', className)}
+      data-image-modal=""
+    >
+      {children}
+    </div>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -27,7 +38,9 @@ interface ImageBodyProps {
   className?: string;
 }
 function ImageBody({ children, className }: ImageBodyProps) {
-  return <div className={cn('flex flex-col sm:flex-row', className)}>{children}</div>;
+  return (
+    <div className={cn('flex min-h-0 flex-1 flex-col sm:flex-row', className)}>{children}</div>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -37,16 +50,86 @@ interface ImageVisualProps {
   className?: string;
   children: React.ReactNode;
 }
+const PREVIEW_BOX_SIZE = 512;
+
 function ImageVisual({ children, className }: ImageVisualProps) {
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [fit, setFit] = React.useState<{ scale: number; width: number; height: number } | null>(
+    null
+  );
+
+  // From the sm breakpoint up the box is a full 512px and the preview scrolls
+  // inside it, as before. On narrower screens (phones) the box fills the space
+  // the options leave, and the preview is scaled down to fit it so the whole
+  // image and the buttons below it stay on screen. The scale is visual only: the preview element keeps its
+  // pixel size, so the captured image is unchanged.
+  React.useLayoutEffect(() => {
+    const box = boxRef.current;
+    const content = contentRef.current;
+    if (!box || !content || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const update = () => {
+      const preview = content.firstElementChild as HTMLElement | null;
+      const width = preview?.offsetWidth ?? 0;
+      const height = preview?.offsetHeight ?? 0;
+      const scale = Math.min(
+        1,
+        box.clientWidth / Math.max(width, 1),
+        box.clientHeight / Math.max(height, 1)
+      );
+      const next = preview && box.clientWidth < PREVIEW_BOX_SIZE && scale < 1;
+      // Only store a new value when it changed, so this can't re-render in a loop.
+      setFit(prev => {
+        if (!next) {
+          return null;
+        }
+        if (prev && prev.scale === scale && prev.width === width && prev.height === height) {
+          return prev;
+        }
+        return { scale, width, height };
+      });
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    if (content.firstElementChild) {
+      observer.observe(content.firstElementChild);
+    }
+    update();
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
       className={cn(
-        'flex-1 items-center justify-center rounded-2xl bg-background/80 p-4 sm:flex-[7]',
+        'min-h-0 flex-1 items-center justify-center bg-background/80 sm:flex-[7] sm:rounded-2xl sm:p-4',
         'flex', // ensure the container is a flex box
         className
       )}
     >
-      <div className="h-[512px] w-[512px] overflow-auto">{children}</div>
+      <div
+        ref={boxRef}
+        className={cn(
+          'h-full w-full sm:h-[512px] sm:w-[512px]',
+          fit ? 'flex items-center justify-center overflow-hidden' : 'overflow-auto'
+        )}
+      >
+        <div
+          style={
+            fit ? { width: fit.width * fit.scale, height: fit.height * fit.scale } : undefined
+          }
+        >
+          <div
+            ref={contentRef}
+            style={
+              fit ? { transform: `scale(${fit.scale})`, transformOrigin: 'top left' } : undefined
+            }
+          >
+            {children}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -59,7 +142,11 @@ interface ImageOptionsProps {
   className?: string;
 }
 function ImageOptions({ children, className }: ImageOptionsProps) {
-  return <div className={cn('flex-1 space-y-5 p-4 sm:flex-[3]', className)}>{children}</div>;
+  return (
+    <div className={cn('shrink-0 space-y-3 pt-3 sm:flex-[3] sm:space-y-5 sm:p-4', className)}>
+      {children}
+    </div>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
